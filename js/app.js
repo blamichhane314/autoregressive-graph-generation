@@ -84,7 +84,6 @@ function home() {
     h('div', { class: 'home-first' },
       h('section', { class: 'hero arrive' },
         h('h1', {}, 'Autoregressive graph generation'),
-        h('p', { class: 'lead' }, `${PAPERS.length} models that build a graph one step at a time. ${WITH_BUILD.length} have an animation of the process.`),
         h('div', { class: 'acts' },
           h('a', { class: 'pill', href: '#/visualization' }, 'Graph visualization', arrow()))),
       h('div', { class: 'shelf-tools' }, h('span', { class: 'label' }, 'Group by'), seg),
@@ -205,17 +204,18 @@ function paper(id) {
   const p = BY[id];
   if (!p) return h('main', { class: 'view' }, topbar('paper'), h('p', { class: 'hero' }, 'No such paper.'));
   const d = DEEP[id];
-  const eyebrow = `${FAMILY[p.family]} · ${d ? d.venue : p.venue + ' ' + p.year}`;
-  const open = d && d.arxiv ? ['https://arxiv.org/abs/' + d.arxiv, 'Open on arXiv'] : null;
+  const eyebrow = `${FAMILY[p.family]} · ${p.venue} ${p.year}`;
   const top = h('div', { class: 'paper-top' },
     h('section', { class: 'arrive' },
       h('p', { class: 'eyebrow' }, eyebrow),
       h('h1', {}, p.short),
       h('p', { class: 'full-title' }, p.title),
-      h('p', { class: 'authors' }, d ? d.authors : `${p.first} et al.`),
+      h('p', { class: 'authors' }, d ? d.authors : p.authors || `${p.first} et al.`),
+      p.venueFull ? h('p', { class: 'published' }, p.venueFull) : null,
       d ? h('p', { class: 'lead' }, d.lede) : null,
       h('div', { class: 'acts' },
-        open ? h('a', { class: 'pill', href: open[0], target: '_blank', rel: 'noopener' }, open[1], arrow()) : null,
+        p.url ? h('a', { class: 'pill', href: p.url, target: '_blank', rel: 'noopener' }, p.kind === 'workshop' ? 'Workshop page' : 'Published paper', arrow()) : null,
+        p.arxiv ? h('a', { class: p.url ? 'quiet' : 'pill', href: p.arxiv, target: '_blank', rel: 'noopener' }, 'arXiv', p.url ? null : arrow()) : null,
         h('a', { class: 'quiet', href: '#/compare?ids=' + defaultCompare(id).join(',') }, 'Compare with others'))),
     d || buildsOf(id).length ? h('section', { class: 'arrive', style: '--i:2' },
       stageBlock(p, d || { builds: buildsOf(id) })) : null);
