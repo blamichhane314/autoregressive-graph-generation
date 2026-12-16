@@ -1,0 +1,517 @@
+{
+ "id": "autograph",
+ "d": 768,
+ "layers": 12,
+ "heads": 12,
+ "headDim": 64,
+ "ff": 3072,
+ "vocab": 193,
+ "special": [
+  "SOS",
+  "/",
+  "<",
+  ">",
+  "EOS",
+  "PAD"
+ ],
+ "maxNodes": 187,
+ "T": 10,
+ "total": 113561856,
+ "perLayer": 9438720,
+ "example": {
+  "nodes": [
+   "v1",
+   "v2",
+   "v3",
+   "v4",
+   "v5"
+  ],
+  "edges": [
+   [
+    "v1",
+    "v2"
+   ],
+   [
+    "v2",
+    "v3"
+   ],
+   [
+    "v2",
+    "v5"
+   ],
+   [
+    "v4",
+    "v5"
+   ]
+  ],
+  "number": {
+   "v1": 1,
+   "v2": 2,
+   "v3": 3,
+   "v5": 4,
+   "v4": 5
+  },
+  "tokens": [
+   "SOS",
+   "1",
+   "2",
+   "3",
+   "/",
+   "4",
+   "<",
+   "2",
+   ">",
+   "5",
+   "EOS"
+  ],
+  "ids": [
+   0,
+   6,
+   7,
+   8,
+   1,
+   9,
+   2,
+   7,
+   3,
+   10,
+   4
+  ]
+ },
+ "train": {
+  "attentionDropout": 0.5,
+  "context": 2048
+ },
+ "sample": {
+  "topK": 60,
+  "temperature": 1.0
+ },
+ "whole": [
+  {
+   "id": "embed",
+   "name": "Token embedding",
+   "module": "model.embed_tokens",
+   "inp": [
+    10
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 148224
+  },
+  {
+   "id": "layer1",
+   "name": "Decoder layer 1",
+   "module": "model.layers.0",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer2",
+   "name": "Decoder layer 2",
+   "module": "model.layers.1",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer3",
+   "name": "Decoder layer 3",
+   "module": "model.layers.2",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer4",
+   "name": "Decoder layer 4",
+   "module": "model.layers.3",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer5",
+   "name": "Decoder layer 5",
+   "module": "model.layers.4",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer6",
+   "name": "Decoder layer 6",
+   "module": "model.layers.5",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer7",
+   "name": "Decoder layer 7",
+   "module": "model.layers.6",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer8",
+   "name": "Decoder layer 8",
+   "module": "model.layers.7",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer9",
+   "name": "Decoder layer 9",
+   "module": "model.layers.8",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer10",
+   "name": "Decoder layer 10",
+   "module": "model.layers.9",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer11",
+   "name": "Decoder layer 11",
+   "module": "model.layers.10",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "layer12",
+   "name": "Decoder layer 12",
+   "module": "model.layers.11",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 9438720
+  },
+  {
+   "id": "norm",
+   "name": "RMSNorm",
+   "module": "model.norm",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 768
+  },
+  {
+   "id": "head",
+   "name": "Output layer",
+   "module": "lm_head",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    193
+   ],
+   "params": 148224
+  }
+ ],
+ "layer": [
+  {
+   "id": "norm1",
+   "name": "RMSNorm",
+   "module": "input_layernorm",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 768
+  },
+  {
+   "id": "q",
+   "name": "Query projection",
+   "module": "self_attn.q_proj",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 589824
+  },
+  {
+   "id": "k",
+   "name": "Key projection",
+   "module": "self_attn.k_proj",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 589824
+  },
+  {
+   "id": "v",
+   "name": "Value projection",
+   "module": "self_attn.v_proj",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 589824
+  },
+  {
+   "id": "rope",
+   "name": "Rotary position embedding",
+   "module": null,
+   "inp": [
+    12,
+    10,
+    64
+   ],
+   "out": [
+    12,
+    10,
+    64
+   ],
+   "params": 0
+  },
+  {
+   "id": "att",
+   "name": "Attention weights",
+   "module": null,
+   "inp": [
+    12,
+    10,
+    64
+   ],
+   "out": [
+    12,
+    10,
+    10
+   ],
+   "params": 0
+  },
+  {
+   "id": "mix",
+   "name": "Weighted sum of values",
+   "module": null,
+   "inp": [
+    12,
+    10,
+    10
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 0
+  },
+  {
+   "id": "o",
+   "name": "Output projection",
+   "module": "self_attn.o_proj",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 589824
+  },
+  {
+   "id": "add1",
+   "name": "Residual sum",
+   "module": null,
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 0
+  },
+  {
+   "id": "norm2",
+   "name": "RMSNorm",
+   "module": "post_attention_layernorm",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 768
+  },
+  {
+   "id": "gate",
+   "name": "Gate projection",
+   "module": "mlp.gate_proj",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    3072
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "up",
+   "name": "Up projection",
+   "module": "mlp.up_proj",
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    3072
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "act",
+   "name": "SiLU gate and product",
+   "module": null,
+   "inp": [
+    10,
+    3072
+   ],
+   "out": [
+    10,
+    3072
+   ],
+   "params": 0
+  },
+  {
+   "id": "down",
+   "name": "Down projection",
+   "module": "mlp.down_proj",
+   "inp": [
+    10,
+    3072
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "add2",
+   "name": "Residual sum",
+   "module": null,
+   "inp": [
+    10,
+    768
+   ],
+   "out": [
+    10,
+    768
+   ],
+   "params": 0
+  }
+ ]
+}

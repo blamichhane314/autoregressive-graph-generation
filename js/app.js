@@ -14,16 +14,15 @@ const GRAPH_WORD = { generic: 'graphs without attributes', both: 'graphs with an
 const UNIT = { node: 'node', token: 'token', block: 'block', 'decoder step': 'decoder step', decision: 'decision' };
 const DOMAIN = { sbm: 'SBM graph', molecule: 'Molecule', grid: 'Grid', lobster: 'Lobster', protein: 'Protein' };
 const SEEN_ON = { sbm: 'the SBM graph', molecule: 'the molecule', grid: 'a grid', lobster: 'a lobster tree', protein: 'a protein' };
+const ARCH = Object.fromEntries(['graphrnn', 'autograph', 'flagg', 'bigg'].map(id => [id, () => import(`./arch-${id}.js?v=4`)]));
 const buildsOf = id => Object.keys(BUILDS).filter(d => BUILDS[d].runs[id]);
 const stepUnit = run => run.unit === 'decoder step' ? 'one decoder action a step' : `one ${UNIT[run.unit]} a step`;
 const WITH_BUILD = PAPERS.filter(p => buildsOf(p.id).length);
+const WITH_ARCH = PAPERS.filter(p => ARCH[p.id]);
 
 const app = document.getElementById('app');
 const qs = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const themeParam = new URLSearchParams(location.search).get('theme');
 if (new URLSearchParams(location.search).has('still')) document.documentElement.classList.add('still');
-if (themeParam) document.documentElement.dataset.theme = themeParam;
-else { try { const t = localStorage.getItem('gg-theme'); if (t && t !== 'system') document.documentElement.dataset.theme = t; } catch {} }
 
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -44,21 +43,21 @@ function scene(low) {
 }
 
 function topbar(here) {
-  const appear = h('button', { class: 'nav', onclick: cycleTheme }, 'Appearance');
+  const appear = h('button', { class: 'nav', onclick: switchTheme }, 'Appearance');
   return h('header', { class: 'topbar' },
     h('a', { class: 'wordmark', href: '#/' }, 'graph generators'),
     here ? h('a', { class: 'crumb', href: '#/' }, '← All 34') : null,
     h('span', { class: 'fill' }),
     h('a', { class: 'nav', href: '#/visualization', 'aria-current': here === 'visualization' ? 'page' : null }, 'Graph visualization'),
+    h('a', { class: 'nav', href: '#/architecture', 'aria-current': here === 'architecture' ? 'page' : null }, 'Architecture'),
     h('a', { class: 'nav', href: '#/compare', 'aria-current': here === 'compare' ? 'page' : null }, 'Compare'),
     appear);
 }
 
-function cycleTheme() {
-  const r = document.documentElement;
-  const next = { undefined: 'light', light: 'dark', dark: 'system' }[r.dataset.theme] || 'light';
-  if (next === 'system') delete r.dataset.theme; else r.dataset.theme = next;
-  try { localStorage.setItem('gg-theme', next); } catch {}
+function switchTheme() {
+  const r = document.documentElement, next = r.dataset.theme === 'light' ? 'dark' : 'light';
+  r.dataset.theme = next;
+  try { localStorage.setItem('gg-mode', next); } catch {}
 }
 
 function home() {
@@ -85,13 +84,14 @@ function home() {
       h('section', { class: 'hero arrive' },
         h('h1', {}, 'Autoregressive graph generation'),
         h('div', { class: 'acts' },
-          h('a', { class: 'pill', href: '#/visualization' }, 'Graph visualization', arrow()))),
+          h('a', { class: 'pill', href: '#/visualization' }, 'Graph visualization', arrow()),
+          h('a', { class: 'pill line', href: '#/architecture' }, 'Architecture', arrow()))),
       h('div', { class: 'shelf-tools' }, h('span', { class: 'label' }, 'Group by'), seg),
       bands[0]),
     bands.slice(1),
     h('div', { style: 'height:96px' }),
     h('div', { class: 'totals glass', style: 'position:fixed' },
-      h('span', {}, `${PAPERS.length} models`), h('span', {}, `${WITH_BUILD.length} animations`)));
+      h('span', {}, `${PAPERS.length} models`), h('span', {}, `${WITH_BUILD.length} animations`), h('span', {}, `${WITH_ARCH.length} architectures`)));
 }
 
 const byYear = list => [...list].sort((a, b) => a.year - b.year);
@@ -175,7 +175,7 @@ function stageBlock(p, deep) {
     const kOut = h('span', { class: 'k' });
     const range = h('input', { type: 'range', min: '0', max: '1000', value: '0', 'aria-label': 'Clock' });
     const play = h('button', { class: 'play', 'aria-label': 'Play' });
-    range.addEventListener('input', () => { st.pause(); st.setT(range.value / 1000); });
+    range.addEventListener('input', () => { const t = range.value / 1000; st.pause(); st.setT(t); });
     play.addEventListener('click', () => st.playing ? st.pause() : st.play());
     const sync = () => {
       const k = st.done();
@@ -200,10 +200,110 @@ function stageBlock(p, deep) {
   return holder;
 }
 
+const PLAY = on => on
+  ? '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 1.5v7M7.5 1.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  : '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.6 8.4 5 3 8.4z" fill="currentColor"/></svg>';
+
+function architecture(p) {
+  const holder = h('div', { class: 'arch-wide arrive', style: '--i:1' });
+  archBlock(p, holder, qs().has('t') ? Number(qs().get('t')) : null);
+  return h('main', { class: 'view paper' }, scene(true), topbar('paper'),
+    h('div', { class: 'arch-top arrive' },
+      h('h1', {}, p.short, h('span', {}, 'Architecture')),
+      h('a', { class: 'quiet', href: '#/p/' + p.id }, '← Back to the graph')),
+    holder);
+}
+
+async function archParts(id) {
+  const parts = await Promise.all([import('./arch-kit.js?v=4'), ARCH[id](), fetch(`data/arch/${id}.json`, { cache: 'no-store' }).then(r => r.json())]);
+  await Promise.all(['400 12px "Geist Mono"', '500 13px "Geist Mono"', '400 13px "Geist"', '500 13px "Geist"'].map(f => document.fonts.load(f)));
+  return parts;
+}
+
+const SHOWN = { graphrnn: 'whole', autograph: 'sample', flagg: 'whole', bigg: 'row' };
+function architectures() {
+  const still = document.documentElement.classList.contains('still');
+  const tiles = byYear(WITH_ARCH).map(p => {
+    const canvas = h('canvas'), size = h('span', { class: 'unit' }), say = h('span', { class: 'say' }, 'Loading'), count = h('span', { class: 'n' }), on = h('span', { class: 'on' }, '\u00a0');
+    const tile = h('a', { class: 'tile', href: `#/p/${p.id}?v=arch&a=${SHOWN[p.id]}` },
+      h('div', { class: 'window' }, canvas, h('span', { class: 'name' }, p.short), size, h('div', { class: 'k' }, say, count)), on);
+    archParts(p.id).then(([kit, mod, spec]) => {
+      on.textContent = mod.VIEWS.map(([, name]) => name).join(' · ');
+      if (!tile.isConnected) return;
+      const st = new kit.ArchStage(canvas, { padTop: 44, padBottom: 40, still });
+      st.load(mod.build(spec, SHOWN[p.id], true));
+      size.textContent = `${spec.total.toLocaleString('en-US')} weights`;
+      st.on(() => {
+        const k = st.done(); say.textContent = st.steps[k - 1].say; count.textContent = `${k} / ${st.K}`;
+        if (!st.playing && st.t >= 1 && !still) setTimeout(() => canvas.isConnected && st.play(), 2500);
+      });
+      if (still) st.setT(0.62); else st.play();
+    }).catch(e => { console.error(e); say.textContent = 'This view could not be loaded.'; });
+    return tile;
+  });
+  return h('main', { class: 'view compare' }, scene(true), topbar('architecture'),
+    h('div', { class: 'cmp-top arrive' }, h('div', {}, h('h1', {}, 'Architecture'))),
+    h('div', { class: 'tiles arch-tiles' }, tiles),
+    h('p', { class: 'cmp-note' }, 'The network of each model, drawn from its paper and code. No trained model is run. Open one for its other views.'));
+}
+
+async function archBlock(p, holder, t0) {
+  const canvas = h('canvas'), wrap = h('div', { class: 'window stage arch' }, canvas);
+  const views = h('div', { class: 'seg views' }), note = h('p', { class: 'stage-note' });
+  const say = h('div', { class: 'stage-say' }), sub = h('div', { class: 'arch-sub' }), kOut = h('span', { class: 'k' });
+  const range = h('input', { type: 'range', min: '0', max: '1000', value: '0', 'aria-label': 'Clock' });
+  const play = h('button', { class: 'play', 'aria-label': 'Play' }), info = h('div', { class: 'arch-info', hidden: true });
+  const grow = h('button', { class: 'grow', onclick: () => size(!wrap.classList.contains('full')) }, 'Full screen');
+  wrap.append(h('div', { class: 'stage-bar' }, views, h('span', { class: 'fill' }), grow), info,
+    h('div', { class: 'stage-foot' }, say, sub, h('div', { class: 'clock' }, play, range, kOut)));
+  holder.append(wrap, note);
+  say.textContent = 'Loading';
+  let kit, mod, spec;
+  try {
+    [kit, mod, spec] = await archParts(p.id);
+  } catch (e) { console.error(e); say.textContent = 'The architecture view could not be loaded.'; return; }
+  if (!wrap.isConnected) return;
+  let st;
+  try { st = new kit.ArchStage(canvas, { padTop: 56, padBottom: 104, still: t0 != null || qs().has('k') }); }
+  catch (e) { console.error(e); say.textContent = 'This view needs WebGL, which this browser has turned off.'; return; }
+  let view = mod.VIEWS.some(([k]) => k === qs().get('a')) ? qs().get('a') : mod.VIEWS[0][0];
+  const sync = () => {
+    const k = st.done(), s = st.steps[k - 1];
+    range.value = String(Math.round(st.t * 1000)); kOut.textContent = `${k} / ${st.K}`;
+    say.textContent = s.say; sub.textContent = s.sub; play.innerHTML = PLAY(st.playing); play.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
+  };
+  const open = (v, at) => {
+    view = v; info.hidden = true; st.load(mod.build(spec, v, st.W / st.H > 1.6)); note.textContent = mod.NOTE[v];
+    views.replaceChildren(...mod.VIEWS.map(([k, name]) => h('button', { 'aria-pressed': String(k === v), onclick: () => open(k) }, name)));
+    if (at != null) { st.pause(); st.setT(at); } else st.play();
+  };
+  const size = full => {
+    wrap.classList.toggle('full', full); st.wheelZoom = full; grow.textContent = full ? 'Close' : 'Full screen';
+    document.documentElement.style.overflow = full ? 'hidden' : '';
+  };
+  const keys = e => {
+    if (!wrap.isConnected) { removeEventListener('keydown', keys); document.documentElement.style.overflow = ''; return; }
+    if (e.key === 'Escape' && wrap.classList.contains('full')) size(false);
+    if (wrap.classList.contains('full') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target !== range) { st.pause(); st.goto(st.index() + (e.key === 'ArrowRight' ? 1 : -1)); }
+  };
+  addEventListener('keydown', keys);
+  st.on(() => st.steps && sync());
+  st.onpick = q => {
+    info.hidden = !q; if (!q) return;
+    info.replaceChildren(...[h('b', {}, q.title), h('p', {}, q.text), q.shape && h('p', { class: 'mono' }, q.shape), q.src && h('p', { class: 'src' }, q.src)].filter(Boolean));
+  };
+  range.addEventListener('input', () => { const t = range.value / 1000; st.pause(); st.setT(t); });
+  play.addEventListener('click', () => st.playing ? st.pause() : st.play());
+  open(view, t0);
+  if (qs().has('k')) { const k = Math.max(0, Math.min(st.K - 1, qs().get('k') - 1)); st.pause(); st.setT((st.starts[k] + st.steps[k].dur * Number(qs().get('u') ?? 0.6)) / st.duration); }
+  if (qs().has('full')) size(true);
+}
+
 function paper(id) {
   const p = BY[id];
   if (!p) return h('main', { class: 'view' }, topbar('paper'), h('p', { class: 'hero' }, 'No such paper.'));
   const d = DEEP[id];
+  if (ARCH[id] && qs().get('v') === 'arch') return architecture(p);
   const eyebrow = `${FAMILY[p.family]} · ${p.venue} ${p.year}`;
   const top = h('div', { class: 'paper-top' },
     h('section', { class: 'arrive' },
@@ -216,6 +316,7 @@ function paper(id) {
       h('div', { class: 'acts' },
         p.url ? h('a', { class: 'pill', href: p.url, target: '_blank', rel: 'noopener' }, p.kind === 'workshop' ? 'Workshop page' : 'Published paper', arrow()) : null,
         p.arxiv ? h('a', { class: p.url ? 'quiet' : 'pill', href: p.arxiv, target: '_blank', rel: 'noopener' }, 'arXiv', p.url ? null : arrow()) : null,
+        ARCH[id] ? h('a', { class: 'pill line', href: `#/p/${id}?v=arch` }, 'Architecture', arrow()) : null,
         h('a', { class: 'quiet', href: '#/compare?ids=' + defaultCompare(id).join(',') }, 'Compare with others'))),
     d || buildsOf(id).length ? h('section', { class: 'arrive', style: '--i:2' },
       stageBlock(p, d || { builds: buildsOf(id) })) : null);
@@ -529,6 +630,7 @@ function route() {
   if (path.startsWith('#/p/')) view = paper(path.slice(4));
   else if (path.startsWith('#/compare')) view = compare();
   else if (path.startsWith('#/visualization')) view = visualization();
+  else if (path.startsWith('#/architecture')) view = architectures();
   else view = home();
   app.replaceChildren(view);
   window.scrollTo(0, Number(qs().get('y') || 0));

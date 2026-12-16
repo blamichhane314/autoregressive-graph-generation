@@ -1,0 +1,292 @@
+{
+ "id": "bigg",
+ "d": 256,
+ "bits": 256,
+ "treeCell": 3938560,
+ "gate": 787712,
+ "lstm": 526336,
+ "pred": 132097,
+ "cols": 8,
+ "ones": [
+  1,
+  2,
+  5,
+  8
+ ],
+ "steps": [
+  {
+   "kind": "any",
+   "at": [
+    1,
+    8
+   ],
+   "span": [
+    1,
+    8
+   ],
+   "yes": true
+  },
+  {
+   "kind": "left",
+   "at": [
+    1,
+    8
+   ],
+   "span": [
+    1,
+    4
+   ],
+   "yes": true
+  },
+  {
+   "kind": "left",
+   "at": [
+    1,
+    4
+   ],
+   "span": [
+    1,
+    2
+   ],
+   "yes": true
+  },
+  {
+   "kind": "left",
+   "at": [
+    1,
+    2
+   ],
+   "span": [
+    1,
+    1
+   ],
+   "yes": true
+  },
+  {
+   "kind": "leaf",
+   "at": [
+    1,
+    1
+   ],
+   "span": [
+    1,
+    1
+   ]
+  },
+  {
+   "kind": "right",
+   "at": [
+    1,
+    2
+   ],
+   "span": [
+    2,
+    2
+   ],
+   "yes": true
+  },
+  {
+   "kind": "leaf",
+   "at": [
+    2,
+    2
+   ],
+   "span": [
+    2,
+    2
+   ]
+  },
+  {
+   "kind": "up",
+   "at": [
+    1,
+    2
+   ],
+   "span": [
+    1,
+    2
+   ]
+  },
+  {
+   "kind": "right",
+   "at": [
+    1,
+    4
+   ],
+   "span": [
+    3,
+    4
+   ],
+   "yes": false
+  },
+  {
+   "kind": "up",
+   "at": [
+    1,
+    4
+   ],
+   "span": [
+    1,
+    4
+   ]
+  },
+  {
+   "kind": "right",
+   "at": [
+    1,
+    8
+   ],
+   "span": [
+    5,
+    8
+   ],
+   "yes": true
+  },
+  {
+   "kind": "left",
+   "at": [
+    5,
+    8
+   ],
+   "span": [
+    5,
+    6
+   ],
+   "yes": true
+  },
+  {
+   "kind": "left",
+   "at": [
+    5,
+    6
+   ],
+   "span": [
+    5,
+    5
+   ],
+   "yes": true
+  },
+  {
+   "kind": "leaf",
+   "at": [
+    5,
+    5
+   ],
+   "span": [
+    5,
+    5
+   ]
+  },
+  {
+   "kind": "right",
+   "at": [
+    5,
+    6
+   ],
+   "span": [
+    6,
+    6
+   ],
+   "yes": false
+  },
+  {
+   "kind": "up",
+   "at": [
+    5,
+    6
+   ],
+   "span": [
+    5,
+    6
+   ]
+  },
+  {
+   "kind": "right",
+   "at": [
+    5,
+    8
+   ],
+   "span": [
+    7,
+    8
+   ],
+   "yes": true
+  },
+  {
+   "kind": "left",
+   "at": [
+    7,
+    8
+   ],
+   "span": [
+    7,
+    7
+   ],
+   "yes": false
+  },
+  {
+   "kind": "forced",
+   "at": [
+    7,
+    8
+   ],
+   "span": [
+    8,
+    8
+   ],
+   "yes": true
+  },
+  {
+   "kind": "leaf",
+   "at": [
+    8,
+    8
+   ],
+   "span": [
+    8,
+    8
+   ]
+  },
+  {
+   "kind": "up",
+   "at": [
+    7,
+    8
+   ],
+   "span": [
+    7,
+    8
+   ]
+  },
+  {
+   "kind": "up",
+   "at": [
+    5,
+    8
+   ],
+   "span": [
+    5,
+    8
+   ]
+  },
+  {
+   "kind": "up",
+   "at": [
+    1,
+    8
+   ],
+   "span": [
+    1,
+    8
+   ]
+  }
+ ],
+ "parts": {
+  "treeCells": 4,
+  "lstmCells": 2,
+  "preds": 3,
+  "embeds": 1024,
+  "init": 512
+ },
+ "total": 17204739
+}
