@@ -1,4 +1,4 @@
-import { BuildStage, stepWords } from './stage.js';
+import { BuildStage, stepWords } from './stage.js?v=3';
 
 const [REG, DEEP, BUILDS, MATH] = await Promise.all(
   ['data/papers.json', 'data/deep.json', 'data/builds.json', 'data/math.json'].map(u => fetch(u, { cache: 'no-store' })
