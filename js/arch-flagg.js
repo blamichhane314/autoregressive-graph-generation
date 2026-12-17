@@ -1,4 +1,4 @@
-import { THREE, INK, ease, part, random, wire, Lines, label, Sheet, RowLink, Fan, Plate, ICON, Cells, Chip, Graph, Bead, Path, Rays, Studio, look } from './arch-kit.js?v=4';
+import { THREE, INK, ease, part, random, wire, Lines, label, Sheet, RowLink, Fan, Plate, ICON, Cells, Chip, Graph, Bead, Path, Rays, Studio, look } from './arch-kit.js?v=5';
 
 const N = v => v.toLocaleString('en-US');
 const X = 0xd9b985, NEW = 0x6fb3ad, E = 0xff9b7a, Y = 0xb9a7e0, INS = 0xb9a7e0, HALT = 0x86b3e0, ROWH = 0.3;
@@ -32,25 +32,28 @@ function whole(S, wide) {
   const steps = S.blocks.length, w = (x, a, b) => look(x, 0, a, b, -0.4, 0.14);
   const state = r => { for (const o of [...gi, inX, ...enc, ...gt]) o.set(0); for (const o of [...pl, ...fi, pool, hid, hy, hh, ...fh]) o.set(0); for (const p of [toI, toF, toE, loop, done, toH, back]) p.set(0); sizes.forEach(c => c.set(0.35)); goOn.set(0.35); stop.set(0.35); const b = before(r); now.show(Object.fromEntries(b.map(v => [v, 1])), edgesIn(b)); next.show({}, {}); guess.forEach(g => { g.m.visible = false; }); };
   const filled = (r, k = 1) => { const a = before(r), b = S.blocks[r]; next.show(Object.fromEntries([...a.map(v => [v, 1]), ...b.map(v => [v, 1])]), k >= 1 ? edgesIn(before(r + 1)) : edgesIn(a), Object.fromEntries([...b.map(v => [v, k >= 1 ? X : NEW])])); };
+
+  const joins = r => Object.keys(edgesIn(before(r + 1))).length - Object.keys(edgesIn(before(r))).length, items = S.blocks.flatMap((b, r) => [{ t: String(b.length), kind: 'name', under: b.length === 1 ? 'node' : 'nodes', first: r > 0 }, { t: String(joins(r)), kind: 'yes', under: joins(r) === 1 ? 'edge' : 'edges' }, { t: r === steps - 1 ? 'halt' : 'continue', kind: 'halt' }]);
+  let seq = { n: 0 }; const drawn = n => { seq = { n, now: n ? [n - 1, n - 1] : null }; };
   const size = r => S.blocks[r].length, wd = n => n === 1 ? '1 node' : `${n} nodes`;
   for (let r = 0; r < steps; r++) {
     const n = before(r).length, m = size(r), on = st.on.bind(st);
     on(r ? 2.2 : 4, r ? `Round ${r + 1}: the insertion model reads the graph and draws a block size: ${m}` : `Round 1: the graph is empty. The insertion model draws a block size: ${m}`, `R-GCN with ${S.rgcn.layers} layers of ${S.rgcn.h} · sizes {${S.sizes.join(', ')}} · ${N(S.parts.insertion)} weights`, w(5.4, wide ? 16 : 11, 6.4), [], (u, s) => {
-      state(r); toI.set(1, u < 0.2); inX.set(part(u, 0.08, 0.18), u < 0.25, n); gi.forEach((g, l) => g.set(part(u, 0.15 + l * 0.06, 0.22 + l * 0.06), u > 0.15 + l * 0.06 && u < 0.28 + l * 0.06, n)); fi[0].set(part(u, 0.55, 0.65), u > 0.55 && u < 0.68); pool.set(part(u, 0.6, 0.68), u > 0.6 && u < 0.75); fi[1].set(part(u, 0.68, 0.76), u > 0.68 && u < 0.8); hid.set(part(u, 0.74, 0.8), u > 0.74 && u < 0.88);
+      state(r); drawn(3 * r + (u > 0.85 ? 1 : 0)); toI.set(1, u < 0.2); inX.set(part(u, 0.08, 0.18), u < 0.25, n); gi.forEach((g, l) => g.set(part(u, 0.15 + l * 0.06, 0.22 + l * 0.06), u > 0.15 + l * 0.06 && u < 0.28 + l * 0.06, n)); fi[0].set(part(u, 0.55, 0.65), u > 0.55 && u < 0.68); pool.set(part(u, 0.6, 0.68), u > 0.6 && u < 0.75); fi[1].set(part(u, 0.68, 0.76), u > 0.68 && u < 0.8); hid.set(part(u, 0.74, 0.8), u > 0.74 && u < 0.88);
       sizes.forEach((c, i) => c.set(u > 0.85 && S.sizes[i] === m ? 1 : 0.35, u > 0.85 && S.sizes[i] === m)); if (u < 0.15) s.pulse(toI.at(u / 0.15), 1, INS); else if (u < 0.58) for (let i = 0; i < n; i++) s.pulse([ix + 3.6 * part(u, 0.12, 0.58), inX.y(i), 0], 0.5, INS); else s.pulse([ix + 3.3 + 4.2 * part(u, 0.58, 0.9), 0, 0], 1, INS);
     });
     on(r ? 4.2 : 6, u => u < 0.12 ? `The encoder reads the ${n ? wd(n) : 'empty graph'}` : u < 0.95 ? `The filler model removes the noise from the edges of the ${m === 1 ? 'new node' : `${m} new nodes`}: step ${Math.max(1, Math.round(S.steps * (1 - part(u, 0.12, 0.95))))}` : 'The block is ready', n ? `${m === 2 ? 'the pair of new nodes and ' : ''}${m * n} pairs with the present nodes · graph transformer, ${S.layers} layers · ${N(S.parts.filler + S.parts.encoder)} weights with the encoder` : `one pair of new nodes · graph transformer, ${S.layers} layers · ${N(S.parts.filler + S.parts.encoder)} weights with the encoder`, w(21, wide ? 18 : 15, 6.4), [], (u, s) => {
-      state(r); toF.set(1, u < 0.06); toE.set(n ? 1 : 0, n > 0 && u < 0.08); if (n && u < 0.08) s.pulse(toE.at(u / 0.08), 1.2, X); sizes.forEach((c, i) => c.set(S.sizes[i] === m ? 1 : 0.35)); enc.forEach((g, l) => g.set(part(u, l * 0.014, 0.03 + l * 0.014), u < 0.12, n)); const d = part(u, 0.12, 0.95), turn = (d * 14) % 1, run = u > 0.12 && u < 0.95;
+      state(r); drawn(3 * r + (u > 0.95 ? 2 : 1)); toF.set(1, u < 0.06); toE.set(n ? 1 : 0, n > 0 && u < 0.08); if (n && u < 0.08) s.pulse(toE.at(u / 0.08), 1.2, X); sizes.forEach((c, i) => c.set(S.sizes[i] === m ? 1 : 0.35)); enc.forEach((g, l) => g.set(part(u, l * 0.014, 0.03 + l * 0.014), u < 0.12, n)); const d = part(u, 0.12, 0.95), turn = (d * 14) % 1, run = u > 0.12 && u < 0.95;
       gt.forEach((g, l) => g.set(u > 0.12 ? 1 : 0, run && Math.abs(turn * S.layers - l) < 1, n + m)); pl.forEach((g, l) => g.set(u > 0.12 ? 1 : 0, run && Math.abs(turn * S.layers - l) < 1)); loop.set(u > 0.12 ? 1 : 0, run); done.set(u > 0.95 ? 1 : 0.4, u > 0.95); if (run) { s.pulse([fx + 3.3 + turn * 5.4, 0, 0], 1.3); s.pulse(loop.at(turn), 0.8); }
       filled(r, u > 0.95 ? 1 : 0); guess.forEach(g => { if (g.r !== r || u > 0.95) { g.m.visible = false; return; } const q = random(1 + Math.floor(d * 30) * 31 + g.v * 7 + g.w * 101), kept = Math.sin(d * Math.PI / 2) ** 2; g.m.visible = q() < kept ? g.yes : q() < 1 / 3;    g.m.material.opacity = 0.35 + 0.6 * d; });
     });
     on(r === steps - 1 ? 3.4 : 2, r === steps - 1 ? 'The halting model draws “halt”: the graph is complete' : 'The halting model draws “continue”', `MLP on ${S.y} graph-level numbers · ${S.y} → 128 → 1 · ${N(S.parts.halting)} weights`, w(30, wide ? 14 : 9, 6.4), [], (u, s) => {
-      state(r); filled(r); toH.set(1, u < 0.25); hy.set(part(u, 0.15, 0.3), u < 0.4); fh[0].set(part(u, 0.3, 0.5), u > 0.3 && u < 0.55); hh.set(part(u, 0.4, 0.55), u > 0.4 && u < 0.65); const end = r === steps - 1, c = end ? stop : goOn; c.set(u > 0.65 ? 1 : 0.35, u > 0.65); back.set(end ? 0 : u > 0.7 ? 1 : 0.3, !end && u > 0.7);
+      state(r); filled(r); drawn(3 * r + (u > 0.65 ? 3 : 2)); toH.set(1, u < 0.25); hy.set(part(u, 0.15, 0.3), u < 0.4); fh[0].set(part(u, 0.3, 0.5), u > 0.3 && u < 0.55); hh.set(part(u, 0.4, 0.55), u > 0.4 && u < 0.65); const end = r === steps - 1, c = end ? stop : goOn; c.set(u > 0.65 ? 1 : 0.35, u > 0.65); back.set(end ? 0 : u > 0.7 ? 1 : 0.3, !end && u > 0.7);
       if (u < 0.25) s.pulse(toH.at(u * 4), 1, HALT); else if (u < 0.65) s.pulse([hx + 3.2 * part(u, 0.25, 0.65), 0, 0], 1, HALT); else if (!end) s.pulse(back.at(part(u, 0.7, 1)), 1.4, X);
     });
   }
-  st.on(5, 'The whole model: how many nodes, what they are joined to, whether to stop', `${N(S.total)} weights · trained together, each with its own loss`, look(16.2, -0.3, 42, 8, -0.3, 0.2), [], () => { state(steps - 1); filled(steps - 1); for (const g of [inX, ...gi, ...enc, ...gt]) g.set(1, false, T); for (const g of [...pl, ...fi, pool, hid, hy, hh, ...fh, toI, toF, toE, loop, done, toH, back]) g.set(1); });
-  return st.view();
+  st.on(5, 'The whole model: how many nodes, what they are joined to, whether to stop', `${N(S.total)} weights · trained together, each with its own loss`, look(16.2, -0.3, 42, 8, -0.3, 0.2), [], () => { state(steps - 1); filled(steps - 1); seq = { n: items.length }; for (const g of [inX, ...gi, ...enc, ...gt]) g.set(1, false, T); for (const g of [...pl, ...fi, pool, hid, hy, hh, ...fh, toI, toF, toE, loop, done, toH, back]) g.set(1); });
+  return Object.assign(st.view(), { line: { items, at: () => seq } });
 }
 
 function filler(S, wide) {
@@ -126,8 +129,3 @@ function layer(S, wide) {
 
 export const VIEWS = [['whole', 'Whole model'], ['filler', 'Filler'], ['layer', 'One layer']];
 export const build = (S, view, wide) => ({ whole, filler, layer })[view](S, wide);
-export const NOTE = {
-  whole: 'The graph is the one in the paper’s Figure 2; sizes are those of the model for Community-small with block sizes {1, 2, 8}. The noisy edges are drawn at random for illustration, and no trained model is run here. In training, blocks are removed from real graphs; the filler sees each block at one random noise level and predicts the clean block once.',
-  filler: 'Depth is to scale for nodes and graph; the numbers of a pair are drawn along the flow. Step 250 stands for any of the 500. The noisy edges are an illustration, and their change in one step is larger than usual. No trained weights are used, so no probabilities are shown.',
-  layer: 'The paper names the graph transformer (p.18) and the exchange between present and new nodes (p.14); the steps inside follow the released code. Attention values are not shown, because no trained weights are used here.',
-};

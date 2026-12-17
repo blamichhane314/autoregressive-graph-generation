@@ -1,4 +1,4 @@
-import { THREE, ROW, DIM, TH, INK, ease, part, face, wire, stroke, Lines, label, segs, Sheet, RowLink, Plate, ICON, AttentionMap, Bead, Path, Rays, look } from './arch-kit.js?v=4';
+import { THREE, ROW, DIM, TH, INK, ease, part, face, wire, stroke, Lines, label, segs, Sheet, RowLink, Plate, ICON, AttentionMap, Bead, Path, Rays, look } from './arch-kit.js?v=5';
 
 const N = v => v.toLocaleString('en-US');
 const POS = { v1: [-1.35, 0.85], v2: [0, 0.85], v3: [1.35, 0.85], v4: [-1.35, -0.6], v5: [0, -0.6] };
@@ -52,7 +52,8 @@ function wholeScene(S, sampling, wide) {
   const ids = E.ids.slice(0, T).map((id, i) => { const l = tag(String(id), [X.tok + 0.5, rowY(i), 0], { px: 11, x: 0, y: 0.5, color: 'rgba(246,243,236,.82)' }); l.userData.row = true; return l; });
   input.forEach((o, i) => pick(o.c, `Token ${i + 1} of the input`, i ? `“${tok[i]}”: ${MEANS[i]}.` : '“SOS” starts every sequence.', `integer ${E.ids[i]}`, 'Figure 1, p.3; tokenizer.py:13-19, 42'));
   output.forEach((o, i) => pick(o.c, sampling ? `Drawn from row ${i + 1}: “${tok[i + 1]}”` : `Target of row ${i + 1}: “${tok[i + 1]}”`, !sampling ? 'The target of a row is the token that follows it in the sequence.' : i === T - 1 ? 'EOS ends the sequence. No further pass is made.' : 'A random draw, weighted by the probabilities from this row’s scores. It is added to the input.', null, sampling ? 'seq_models.py:286-293' : 'seq_models.py:54, 71-75'));
-  tag('tokens', [X.tok, T * ROW / 2 + 0.18, 0], { sans: true });
+  tag('tokens', [X.tok, T * ROW / 2 + 0.18, 0], { sans: true, x: sampling ? 0.72 : 0.5 });
+  const idTag = tag('id', [X.tok + 0.5, T * ROW / 2 + 0.18, 0], { sans: true, x: 0 }); idTag.userData.row = true; ids.push(idTag);
   tag(sampling ? 'drawn token' : 'next token', [X.next, T * ROW / 2 + 0.18, 0], { sans: true });
 
   const tH = 4.6, tTop = T * ROW / 2 + 0.3, table = add(at(new THREE.Group(), X.table, tTop - tH / 2)), D = S.d * DIM, rows = [];
@@ -82,7 +83,7 @@ function wholeScene(S, sampling, wide) {
   const yb = T * ROW / 2 + 0.95;
   for (const [a, b] of [[lx(0) + 0.3, lx(12) + 0.1]]) frame.push(a, yb - 0.12, 0, a, yb, 0, a, yb, 0, b, yb, 0, b, yb, 0, b, yb - 0.12, 0);
   add(new Lines(segs(frame), wire(0xf6f3ec, 0.6, 1.2)));
-  tag(`${S.layers} decoder layers`, [(lx(0) + lx(12)) / 2, yb + 0.08, 0], { sans: true, px: 13 });
+  tag(`decoder layers 1 to ${S.layers}`, [(lx(0) + lx(12)) / 2, yb + 0.08, 0], { sans: true, px: 13 });
 
   const norm = add(at(new Plate(T, S.d, INK.norm, ICON.text('RMS')), X.norm)), normed = at(new Sheet(T, S.d, INK.h), X.norm + 0.35); add(normed);
   pick(norm, 'Last normalization', 'RMSNorm: each row is divided by its root mean square, then scaled by learned weights.', `${S.d} weights`, 'appendix A, p.22; modeling_llama.py, LlamaModel.norm');
@@ -135,16 +136,18 @@ function wholeScene(S, sampling, wide) {
     }
   };
 
+  let seq = { n: 0, now: -1 };
   const steps = [], on = (dur, say, sub, cam, draw) => steps.push({ dur, say, sub, cam, draw });
   const whole = look(X.next / 2 - 1.6, -0.4, 39, 6.5, -0.36, 0.24);
   if (!sampling) {
     on(6.5, 'The graph is read along a random trail that breaks where no unvisited neighbor is left', 'Algorithm 1, p.5 · a node’s other earlier neighbors are listed between < and >',
       look(1.7, -0.05, 7.4, 4.4, -0.22, 0.12), (u, st) => {
         const q = 0.25 + u * 9.6, m = Math.min(9, Math.floor(q)), f = m >= 9 ? 1 : ease(part(q - m, 0, 0.6));
+        seq = { n: Math.max(1, f > 0.4 ? m + 1 : m), now: Math.max(0, f > 0.4 ? m : m - 1) };
         showGraph(m, f, true); input.forEach((o, i) => { const v = i === 0 ? 1 : i < m ? 1 : i === m ? f : 0; o.c.set(v); o.name.userData.show = v > 0.4; });
         ids.forEach(l => { l.userData.show = false; }); reach(-9, T, false); output.forEach(o => { o.c.set(0); o.name.userData.show = false; });
       });
-    const ready = out => { showGraph(9, 1, true); input.forEach(o => { o.c.set(1); o.name.userData.show = true; }); ids.forEach(l => { l.userData.show = true; }); output.forEach(o => { o.c.set(out); o.name.userData.show = out > 0.4; }); };
+    const ready = out => { seq = { n: out > 0.4 ? T + 1 : T, now: -1 }; showGraph(9, 1, true); input.forEach(o => { o.c.set(1); o.name.userData.show = true; }); ids.forEach(l => { l.userData.show = true; }); output.forEach(o => { o.c.set(out); o.name.userData.show = out > 0.4; }); };
     on(2.6, 'Each token is an integer', 'SOS 0 · / 1 · < 2 · > 3 · EOS 4 · padding 5 · node i is 5 + i', look(3.6, 0, 4.6, 4.2, -0.3, 0.14), () => { ready(0); reach(-9, T, false); });
     on(3.6, `Each integer picks a row of the embedding table`, `${S.vocab} × ${S.d} table · ${N(S.vocab * S.d)} weights · ${T} tokens give a ${T} × ${S.d} matrix`,
       look(6.4, -0.6, 7.0, 6.0, -0.62, 0.2), (u, st) => { ready(0); lookup(0, T, u, st); reach(u > 0.9 ? X.emb : -9, T, true); emb.set(part(u, 0.8, 1), true); });
@@ -158,7 +161,7 @@ function wholeScene(S, sampling, wide) {
     on(4.2, 'Training: every row is scored on the token that comes next', 'softmax, then cross-entropy, averaged over the batch · row 4 has read SOS 1 2 3, its target is /',
       look(X.out + 1.0, 0, 5.2, 4.4, -0.4, 0.16), (u, st) => {
         ready(ease(part(u, 0.1, 0.4))); reach(99, T, false); const i = Math.min(T - 1, Math.floor(part(u, 0.35, 0.98) * T));
-        if (u > 0.35) { scores.light(i, i, 0.75); st.pulse([X.next, rowY(i), 0], 0.9); rays.ray([X.out, rowY(i), 0], [X.next - 0.2, rowY(i), 0]); }
+        if (u > 0.35) { seq.now = i + 1; scores.light(i, i, 0.75); st.pulse([X.next, rowY(i), 0], 0.9); rays.ray([X.out, rowY(i), 0], [X.next - 0.2, rowY(i), 0]); }
       });
     on(5, `The whole network: LLaMA with ${S.layers} layers`, `${N(S.total)} weights · row i depends on tokens 1 to i only`, whole, () => { ready(1); reach(99, T, false); });
   } else {
@@ -167,8 +170,9 @@ function wholeScene(S, sampling, wide) {
       on(n === 1 ? 5.2 : n < 4 ? 3.8 : 2.9, `Pass ${n}: after ${tok.slice(0, n).join(' ')} the token ${tok[n]} is drawn: ${MEANS[n]}`,
         `drawn from the ${S.sample.topK} highest-scoring tokens · temperature ${S.sample.temperature.toFixed(1)} (SBM, Table 10, p.28)`,
         look((X.tok + X.next) / 2 - (wide ? 0.9 : 0), 1.25, X.next + (wide ? 4.6 : 2.2), 11.4, -0.24, 0.16), (u, st) => {
-          const arrive = last ? 0 : ease(part(u, 0.94, 1));
-          input.forEach((o, i) => { const v = i < n ? 1 : i === n ? arrive : 0; o.c.set(v); o.name.userData.show = v > 0.5; }); ids.forEach((l, i) => { l.userData.show = i < n; });
+          const arrive = last ? 0 : ease(part(u, 0.94, 1)), drawn = u >= 0.67;
+          seq = { n: drawn ? n + 1 : n, now: drawn ? n : n - 1 };
+          input.forEach((o, i) => { const v = i < n ? 1 : i === n ? arrive : 0; o.c.set(v); o.name.userData.show = v > 0.5; }); ids.forEach((l, i) => { l.userData.show = i < n || l === idTag; });
           output.forEach((o, i) => { const v = i < n - 1 ? 1 : i === n - 1 ? part(u, 0.64, 0.7) : 0; o.c.set(v); o.name.userData.show = v > 0.5; });
           showGraph(last ? n : u > 0.94 ? n : n - 1, last ? ease(part(u, 0.72, 0.9)) : u > 0.94 ? arrive : 1, false);
           const x = X.emb - 0.6 + (X.out + 0.2 - X.emb + 0.6) * part(u, 0.12, 0.6), i = n - 1, stack = [emb, ...layers.map(o => o.h), normed, scores];
@@ -185,7 +189,7 @@ function wholeScene(S, sampling, wide) {
         });
     }
   }
-  return { group: g, picks, steps, draw: (k, u, st) => { rays.clear(); for (const l of far) l.userData.show = !sampling && k < steps.length - 1; steps[k].draw(u, st); } };
+  return { group: g, picks, steps, draw: (k, u, st) => { rays.clear(); for (const l of far) l.userData.show = !sampling && k < steps.length - 1; steps[k].draw(u, st); }, line: { items: tok.map(t => ({ t, kind: isNode(t) ? 'node' : 'mark' })), at: () => ({ n: seq.n, now: seq.now < 0 ? null : [seq.now, seq.now] }), over: sampling && graph } };
 }
 
 function layerScene(S) {
@@ -291,8 +295,3 @@ function layerScene(S) {
 export const VIEWS = [['train', 'Training'], ['sample', 'Sampling'], ['layer', 'One layer']];
 
 export const build = (S, view, wide) => view === 'layer' ? layerScene(S) : wholeScene(S, view === 'sample', wide);
-export const NOTE = {
-  train: 'The graph and its tokens are the example of the paper’s Figure 1. Sizes are those of the model trained on the SBM graphs. One row is one token.',
-  sample: 'The tokens are those of Figure 1, shown as if the model had drawn them; no trained model is run here. Each layer keeps the keys and values of earlier rows, so a pass computes one new row, which still reads the earlier ones.',
-  layer: 'The network is LLaMA (paper, p.7). The paper names its parts (p.22); the steps inside a layer follow the Hugging Face code it uses, read in transformers 4.51.3. Depth is to scale: 3,072 numbers are four times as deep as 768. Attention values are not shown, because no trained weights are used here.',
-};

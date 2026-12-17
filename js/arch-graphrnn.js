@@ -1,4 +1,4 @@
-import { INK, ease, part, Sheet, Fan, Chip, Graph, Bead, Path, Rays, Studio, look } from './arch-kit.js?v=4';
+import { INK, ease, part, Sheet, Fan, Chip, Graph, Bead, Path, Rays, Studio, look } from './arch-kit.js?v=5';
 
 const N = v => v.toLocaleString('en-US'), sum = a => a.reduce((x, y) => x + y, 0);
 const BIT = { 0: INK.act, 1: INK.node }, IN = 0xd9b985, G = 0x6fb3ad, E = 0xb9a7e0;
@@ -8,6 +8,10 @@ const CODE = 'model.py:270-321; main.py:125-131';
 
 function whole(S, wide) {
   const st = new Studio(), P = 5.4, gd = 1.7 / S.h, V = { ...S.example.S, 6: [0, 0, 0, 0, 0] }, cols = [], rays = st.add(new Rays(40, INK.flow, 0.9));
+
+  const items = [{ t: 'SOS', kind: 'mark' }], from = {}; let seq = { n: 0 };
+  for (let i = 2; i <= 6; i++) { from[i] = items.length; items.push({ t: `S${i}`, kind: 'name', first: true }, ...V[i].map(b => ({ t: String(b), kind: b ? 'node' : 'off' }))); }
+  const upTo = i => i < 2 ? 1 : from[i] + 1 + V[i].length, whole_ = i => ({ n: upTo(i), now: [i < 2 ? 0 : from[i], upTo(i) - 1] });
   const ly = l => 1.0 + l * 0.48, ey = l => -1.75 + l * 0.2, seen = i => Object.fromEntries(Object.keys(S.example.nodes).map(v => [v, +v < i ? 1 : 0]));
   const edgesOf = i => Object.fromEntries(S.example.edges.map(([a, b]) => [a + '-' + b, Math.max(+a, +b) < i ? 1 : 0]));
   for (let i = 2; i <= 6; i++) {
@@ -45,28 +49,28 @@ function whole(S, wide) {
   for (let i = 2; i <= 6; i++) {
     const c = at(i), who = i === 6 ? 'After node 5' : `Node ${i}`, prev = i === 2 ? 'the start vector' : `S${i - 1}`, n = c.bits.length;
     st.on(i === 2 ? 3.2 : 2.1, `${who}: the graph-level RNN reads ${prev} and updates its state`, `4 GRU layers of ${S.h} · ${N(S.graphTotal)} weights with the linear layers before and after${i === 2 ? ' · in the code the start vector is all ones' : ''}`, cam(c), [], (u, s) => {
-      base(i, 0); c.gru.forEach((g, l) => g.set(part(u, 0.25 + l * 0.16, 0.45 + l * 0.16), u > 0.25 + l * 0.16 && u < 0.5 + l * 0.16));
+      base(i, 0); seq = whole_(i - 1); c.gru.forEach((g, l) => g.set(part(u, 0.25 + l * 0.16, 0.45 + l * 0.16), u > 0.25 + l * 0.16 && u < 0.5 + l * 0.16));
       c.hid.forEach((h, l) => { h.set(1, true); s.pulse(h.at(part(u, 0, 0.3 + l * 0.16)), 0.8, G); });
       for (const o of c.inp) { const p = o.position; rays.ray([p.x + 0.2, p.y, 0], [c.x - 0.05, 1.0, 0]); if (u < 0.35) s.pulse([p.x + (c.x - p.x) * u / 0.35, p.y + (1.0 - p.y) * u / 0.35, 0], 0.6); }
       if (u > 0.35) s.pulse([c.x, ly(0) + (ly(3) - ly(0)) * part(u, 0.35, 0.95), 0], 1.1);
     });
     const k = u => Math.min(n - 1, Math.floor(part(u, 0.18, 1) * n));
     st.on(1 + n * 0.95, u => i === 6 ? 'The edge-level RNN writes S6, one entry at a time' : `The edge-level RNN writes S${i}, one entry at a time: is node ${i} joined to node ${k(u) + 1}?`, `4 GRU layers of ${S.eh} · its lowest layer starts from the graph-level RNN · each drawn entry is the next input`, cam(c), [], (u, s) => {
-      base(i, 1); c.start.set(1, u < 0.2); if (u < 0.18) { s.pulse(c.start.at(u / 0.18), 1.2, E); return; }
-      const j = k(u), f = part(u, 0.18, 1) * n - j;
+      base(i, 1); c.start.set(1, u < 0.2); seq = { n: from[i] + 1, now: [from[i], from[i]] }; if (u < 0.18) { s.pulse(c.start.at(u / 0.18), 1.2, E); return; }
+      const j = k(u), f = part(u, 0.18, 1) * n - j, got = from[i] + j + (f >= 0.72 ? 1 : 0); seq = { n: got + 1, now: [got, got] };
       c.edge.forEach((m, q) => m.forEach((g, l) => g.set(q < j ? 1 : q === j ? part(f, 0.1 + l * 0.1, 0.25 + l * 0.1) : 0, q === j && f < 0.6)));
       c.drop.forEach((d, q) => d.set(q < j ? 1 : q === j && f > 0.5 ? 1 : 0, q === j && f > 0.5 && f < 0.75)); c.out.forEach((o, q) => o.set(q < j ? 1 : q === j ? part(f, 0.65, 0.78) : 0, q === j)); c.back.forEach((b, q) => { b.set(q < j ? 1 : 0, q === j - 1 && f < 0.15); if (q === j && f > 0.8) s.pulse(b.at(part(f, 0.8, 1)), 0.7, E); });
       c.carry.forEach((a, q) => a.forEach(b => b.set(q < j ? 1 : 0, q === j - 1 && f < 0.3)));
       const X = c.out[j].position.x; if (f < 0.5) s.pulse([X, ey(0) + (ey(3) - ey(0)) * part(f, 0.1, 0.5), 0], 0.6, E); else if (f < 0.72) s.pulse(c.drop[j].at(part(f, 0.5, 0.72)), 0.6, E);
     });
     st.on(i === 6 ? 3.2 : 1.7, i === 6 ? 'S6 is all zeros: there is no sixth node, and the graph is complete' : `S${i} = ${vec(c.bits)}: ${joined(i, c.bits)}`, i === 6 ? 'the paper stops at an EOS token (Algorithm 1, p.4) · the code runs on and removes nodes without edges' : `S${i} is also the next input`, cam(c), [], (u, s) => {
-      base(i, 2); const t = cols[i - 1]; if (!t) return;
+      base(i, 2); seq = whole_(i); const t = cols[i - 1]; if (!t) return;
       const g = seen(i + 1), e = edgesOf(i + 1), f = { [i]: INK.flow }, v = ease(part(u, 0.1, 0.5)); g[i] = v; for (const [a, b] of S.example.edges) if (Math.max(+a, +b) === i) { e[a + '-' + b] = v; f[a + '-' + b] = INK.flow; }
       t.graph.show(g, e, f); c.next.set(1, true); s.pulse(c.next.at(u), 1.2, IN); for (const o of t.inp) o.set(part(u, 0.8, 1));
     });
   }
-  st.on(5, 'The whole model: for every node, the edge-level RNN runs once over the earlier nodes', `${N(S.total)} weights · ${N(S.graphTotal)} for nodes, ${N(S.edgeTotal)} for edges`, look(2 * P - 0.2, 0.6, 4 * P + 6.5, 9.2, -0.34, 0.14), [], () => base(7, 2));
-  return st.view();
+  st.on(5, 'The whole model: for every node, the edge-level RNN runs once over the earlier nodes', `${N(S.total)} weights · ${N(S.graphTotal)} for nodes, ${N(S.edgeTotal)} for edges`, look(2 * P - 0.2, 0.6, 4 * P + 6.5, 9.2, -0.34, 0.14), [], () => { base(7, 2); seq = { n: items.length }; });
+  return Object.assign(st.view(), { line: { items, at: () => seq } });
 }
 
 function oneStep(S, wide) {
@@ -132,8 +136,3 @@ function cell(S, wide) {
 
 export const VIEWS = [['whole', 'Whole model'], ['step', 'One step'], ['cell', 'GRU cell']];
 export const build = (S, view, wide) => ({ whole, step: oneStep, cell })[view](S, wide);
-export const NOTE = {
-  whole: 'The graph and the vectors S2 to S5 are those of the paper’s Figure 1, shown as if the model had drawn them; no trained model is run here. Sizes are those of the model for grids. In training the true vectors are the inputs of both networks (p.10). Entries are listed first node first, as in the figure; the code lists the latest node first.',
-  step: 'Sizes are those of the model for grids, the code’s default. Depth is to scale: 128 numbers are eight times as deep as 16. Entries are listed first node first, as in the paper’s Figure 1; the code lists the latest node first. The simpler version, GraphRNN-S, has no edge-level RNN: a small network gives all entries at once (p.4).',
-  cell: 'The paper names the GRU (p.4) and does not write out its equations; these are the ones PyTorch computes. Values are not shown, because no trained weights are used here.',
-};

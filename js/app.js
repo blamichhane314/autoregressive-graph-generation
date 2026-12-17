@@ -14,7 +14,7 @@ const GRAPH_WORD = { generic: 'graphs without attributes', both: 'graphs with an
 const UNIT = { node: 'node', token: 'token', block: 'block', 'decoder step': 'decoder step', decision: 'decision' };
 const DOMAIN = { sbm: 'SBM graph', molecule: 'Molecule', grid: 'Grid', lobster: 'Lobster', protein: 'Protein' };
 const SEEN_ON = { sbm: 'the SBM graph', molecule: 'the molecule', grid: 'a grid', lobster: 'a lobster tree', protein: 'a protein' };
-const ARCH = Object.fromEntries(['graphrnn', 'autograph', 'flagg', 'bigg'].map(id => [id, () => import(`./arch-${id}.js?v=4`)]));
+const ARCH = Object.fromEntries(['graphrnn', 'autograph', 'flagg', 'bigg'].map(id => [id, () => import(`./arch-${id}.js?v=5`)]));
 const buildsOf = id => Object.keys(BUILDS).filter(d => BUILDS[d].runs[id]);
 const stepUnit = run => run.unit === 'decoder step' ? 'one decoder action a step' : `one ${UNIT[run.unit]} a step`;
 const WITH_BUILD = PAPERS.filter(p => buildsOf(p.id).length);
@@ -215,9 +215,30 @@ function architecture(p) {
 }
 
 async function archParts(id) {
-  const parts = await Promise.all([import('./arch-kit.js?v=4'), ARCH[id](), fetch(`data/arch/${id}.json`, { cache: 'no-store' }).then(r => r.json())]);
+  const parts = await Promise.all([import('./arch-kit.js?v=5'), ARCH[id](), fetch(`data/arch/${id}.json`, { cache: 'no-store' }).then(r => r.json())]);
   await Promise.all(['400 12px "Geist Mono"', '500 13px "Geist Mono"', '400 13px "Geist"', '500 13px "Geist"'].map(f => document.fonts.load(f)));
   return parts;
+}
+
+function drawnLine(st) {
+  const el = h('div', { class: 'arch-line', 'aria-hidden': 'true' }); let key = '', view = null;
+  const groups = items => {
+    const some = items.some(x => x.first), out = [];
+    for (const x of items) { if (!some || x.first || !out.length) out.push(h('div')); out.at(-1).append(h('span', { class: 'is-' + x.kind }, x.t, x.under ? h('small', {}, x.under) : null)); }
+    if (some) el.classList.add('grouped'); else el.classList.remove('grouped');
+    return out;
+  };
+  st.on(() => {
+    const l = st.view && st.view.line;
+    if (st.view !== view) { view = st.view; key = ''; el.style.transform = ''; el.replaceChildren(...(l ? groups(l.items) : [])); }
+    if (!l) return;
+    if (l.over) el.style.transform = `translateX(${Math.round(l.over.getWorldPosition(l.over.position.clone()).project(st.cam).x * st.W / 2)}px)`;
+    const { n, now } = l.at(), [a, b] = now || [-1, -1]; if (key === (key = [n, a, b].join())) return;
+    el.querySelectorAll('span').forEach((s, i) => { s.classList.toggle('in', i < n); s.classList.toggle('now', i >= a && i <= b); });
+  });
+
+  el.room = (none, gap) => { st.padTop = el.childElementCount ? el.offsetTop + el.offsetHeight + gap : none; st._resize(); };
+  return el;
 }
 
 const SHOWN = { graphrnn: 'whole', autograph: 'sample', flagg: 'whole', bigg: 'row' };
@@ -231,7 +252,8 @@ function architectures() {
       on.textContent = mod.VIEWS.map(([, name]) => name).join(' · ');
       if (!tile.isConnected) return;
       const st = new kit.ArchStage(canvas, { padTop: 44, padBottom: 40, still });
-      st.load(mod.build(spec, SHOWN[p.id], true));
+      const line = drawnLine(st); canvas.after(line);
+      st.load(mod.build(spec, SHOWN[p.id], true)); line.room(44, 7);
       size.textContent = `${spec.total.toLocaleString('en-US')} weights`;
       st.on(() => {
         const k = st.done(); say.textContent = st.steps[k - 1].say; count.textContent = `${k} / ${st.K}`;
@@ -243,20 +265,19 @@ function architectures() {
   });
   return h('main', { class: 'view compare' }, scene(true), topbar('architecture'),
     h('div', { class: 'cmp-top arrive' }, h('div', {}, h('h1', {}, 'Architecture'))),
-    h('div', { class: 'tiles arch-tiles' }, tiles),
-    h('p', { class: 'cmp-note' }, 'The network of each model, drawn from its paper and code. No trained model is run. Open one for its other views.'));
+    h('div', { class: 'tiles arch-tiles' }, tiles));
 }
 
 async function archBlock(p, holder, t0) {
   const canvas = h('canvas'), wrap = h('div', { class: 'window stage arch' }, canvas);
-  const views = h('div', { class: 'seg views' }), note = h('p', { class: 'stage-note' });
+  const views = h('div', { class: 'seg views' });
   const say = h('div', { class: 'stage-say' }), sub = h('div', { class: 'arch-sub' }), kOut = h('span', { class: 'k' });
   const range = h('input', { type: 'range', min: '0', max: '1000', value: '0', 'aria-label': 'Clock' });
   const play = h('button', { class: 'play', 'aria-label': 'Play' }), info = h('div', { class: 'arch-info', hidden: true });
   const grow = h('button', { class: 'grow', onclick: () => size(!wrap.classList.contains('full')) }, 'Full screen');
   wrap.append(h('div', { class: 'stage-bar' }, views, h('span', { class: 'fill' }), grow), info,
     h('div', { class: 'stage-foot' }, say, sub, h('div', { class: 'clock' }, play, range, kOut)));
-  holder.append(wrap, note);
+  holder.append(wrap);
   say.textContent = 'Loading';
   let kit, mod, spec;
   try {
@@ -266,6 +287,7 @@ async function archBlock(p, holder, t0) {
   let st;
   try { st = new kit.ArchStage(canvas, { padTop: 56, padBottom: 104, still: t0 != null || qs().has('k') }); }
   catch (e) { console.error(e); say.textContent = 'This view needs WebGL, which this browser has turned off.'; return; }
+  const line = drawnLine(st); canvas.after(line);
   let view = mod.VIEWS.some(([k]) => k === qs().get('a')) ? qs().get('a') : mod.VIEWS[0][0];
   const sync = () => {
     const k = st.done(), s = st.steps[k - 1];
@@ -273,7 +295,7 @@ async function archBlock(p, holder, t0) {
     say.textContent = s.say; sub.textContent = s.sub; play.innerHTML = PLAY(st.playing); play.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
   };
   const open = (v, at) => {
-    view = v; info.hidden = true; st.load(mod.build(spec, v, st.W / st.H > 1.6)); note.textContent = mod.NOTE[v];
+    view = v; info.hidden = true; st.load(mod.build(spec, v, st.W / st.H > 1.6)); line.room(56, 12);
     views.replaceChildren(...mod.VIEWS.map(([k, name]) => h('button', { 'aria-pressed': String(k === v), onclick: () => open(k) }, name)));
     if (at != null) { st.pause(); st.setT(at); } else st.play();
   };

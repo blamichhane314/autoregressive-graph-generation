@@ -1,4 +1,4 @@
-import { INK, ease, part, Sheet, Fan, Cells, Chip, Bead, Path, Rays, Studio, look } from './arch-kit.js?v=4';
+import { INK, ease, part, Sheet, Fan, Cells, Chip, Bead, Path, Rays, Studio, look } from './arch-kit.js?v=5';
 
 const N = v => v.toLocaleString('en-US');
 const TOP = 0x6fb3ad, MIX = 0xb9a7e0, BOT = 0xd9b985, ROW = 0x86b3e0, YES = INK.flow, NO = INK.act;
@@ -65,9 +65,13 @@ function row(S, wide) {
       : s.kind === 'leaf' ? [1.3, `One column left: an edge to ${name(s.span)}`, 'a leaf of the tree'] : [1.7, `${name(s.span)} ${s.span[1] - s.span[0] === 7 ? 'are summarized: the row is written' : 'are summarized, and the tree goes back up'}`, `up to ${S.bits} columns: the entries themselves, in the code as 1, −1 and 0 · no network`];
     st.on(T[0] + (s.kind === 'left' || s.kind === 'right' ? 0.7 : 0), T[1], T[2], cam(n));
   }
-  const asked = acts.filter(s => ['any', 'left', 'right'].includes(s.kind)).length;
+  const isAsked = s => ['any', 'left', 'right'].includes(s.kind), asked = acts.filter(isAsked).length;
   st.on(5, `The row of node u: ${S.ones.length} edges in ${asked} answers`, `${N(S.total)} weights in the released model, the same for every row and every part`, full);
-  const v = st.view(); v.draw = (k, u, s) => draw(k, u, s); return v;
+
+  const items = acts.filter(isAsked).map(s => ({ t: s.yes ? 'yes' : 'no', kind: s.yes ? 'yes' : 'off', under: 'v' + (s.span[0] === s.span[1] ? s.span[0] : s.span.join('–')) })); let seq = { n: 0 };
+  const v = st.view(); v.line = { items, at: () => seq };
+  v.draw = (k, u, s) => { draw(k, u, s); const a = acts[k], n = acts.slice(0, k).filter(isAsked).length + (a && isAsked(a) && u >= (a.kind === 'any' ? 0.58 : 0.43) ? 1 : 0); seq = { n, now: a && n ? [n - 1, n - 1] : null }; };
+  return v;
 }
 
 function rows(S, wide) {
@@ -114,8 +118,3 @@ function cell(S, wide) {
 
 export const VIEWS = [['row', 'One row'], ['rows', 'Across rows'], ['cell', 'Tree cell']];
 export const build = (S, view, wide) => ({ row, rows, cell })[view](S, wide);
-export const NOTE = {
-  row: 'The row is the one in the paper’s Figure 2: node u with eight columns and edges to v1, v2, v5 and v8, shown as if the model had drawn the answers; no trained model is run here. In each block the upper bar is the state before the left question, the middle one the state before the right question, the lower one the summary. The paper also adds a position inside the row (Eq. 14); the released script for grids turns it off.',
-  rows: 'Six rows are written and the seventh is next, as in the paper’s Figure 3. The memory is read before every row; it is drawn here for row 7. Depth is to scale: every state has 256 numbers. The number of nodes is drawn beforehand from the sizes of the training graphs (p.2).',
-  cell: 'The paper takes its tree cells from Tai et al. (2015) and does not write them out (p.4); this is the cell in the released code, where every gate is a small network with one hidden layer. Values are not shown, because no trained weights are used here.',
-};
